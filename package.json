@@ -1,0 +1,26 @@
+{
+  "name": "leakcheck-anomapay-auditor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "LeakCheck \u2014 AnomaPay Privacy Auditor (BNB Chain Privacy Hackathon, AnomaPay track)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test test/*.test.mjs",
+    "score-samples": "node scripts/score-samples.mjs",
+    "sdk-probe": "node scripts/sdk-probe.mjs",
+    "payload-probe": "node scripts/payload-probe.mjs",
+    "e2e": "node scripts/e2e.mjs"
+  },
+  "dependencies": {
+    "@anomaorg/anoma-app-sdk": "2.0.1",
+    "tesseract.js": "^6.0.1",
+    "viem": "^2.53.1",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}
