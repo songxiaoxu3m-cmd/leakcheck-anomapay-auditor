@@ -1,0 +1,50 @@
+{
+  "sample-clean": {
+    "amount": "100",
+    "token": "USDT",
+    "evm": null,
+    "email": null,
+    "note": "thanks",
+    "expected_verdict": "GO"
+  },
+  "sample-leaky-note": {
+    "amount": "137.42",
+    "token": "USDT",
+    "evm": null,
+    "email": "budi.santoso@example.com",
+    "note": "invoice INV-2027-0042 budi.santoso@example.com",
+    "expected_verdict": "STOP"
+  },
+  "sample-public-address": {
+    "amount": "250",
+    "token": "USDT",
+    "evm": "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
+    "email": null,
+    "note": "rent January",
+    "expected_verdict": "STOP"
+  },
+  "sample-bscscan-like": {
+    "amount": null,
+    "token": null,
+    "evm": "0x8ba1f109551bD432803012645aac136c22C177e9",
+    "email": null,
+    "note": "",
+    "expected_verdict": "STOP"
+  },
+  "sample-chat-share": {
+    "amount": "75",
+    "token": "USDC",
+    "evm": null,
+    "email": null,
+    "note": "call me +62 812-3456-7890",
+    "expected_verdict": "CAUTION"
+  },
+  "sample-wallet-confirm": {
+    "amount": "0.485",
+    "token": "BNB",
+    "evm": null,
+    "email": null,
+    "note": "PO-8841 supplier payment",
+    "expected_verdict": "CAUTION"
+  }
+}
