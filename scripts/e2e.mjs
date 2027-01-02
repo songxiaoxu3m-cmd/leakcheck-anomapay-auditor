@@ -85,18 +85,32 @@ const check = (label, ok, detail = "") => {
   if (!ok) process.exitCode = 1;
 };
 
-// Sample B -> STOP
+const overlayInfo = () => evalJs(`[...document.querySelectorAll('#overlay .box')]
+  .map(b => b.dataset.label + ':' + b.className.replace('box ', '')).join(',')`);
+// Sample B -> STOP, leaked values boxed on the screenshot
 await evalJs(`document.querySelector('[data-sample="sample-leaky-note"]').click()`);
 await waitFor(`document.getElementById('verdict').textContent === 'STOP'`, "sample B STOP");
 check("sample B verdict", true, `score=${await evalJs(`document.getElementById('score').textContent`)}`);
+const boxesB = await overlayInfo();
+check("sample B overlay boxes >= 2", boxesB.split(",").filter(Boolean).length >= 2, boxesB);
 // Sample E (messy chat) -> CAUTION, never GO
 await evalJs(`document.querySelector('[data-sample="sample-chat-share"]').click()`);
 await waitFor(`document.getElementById('verdict').textContent === 'CAUTION'`, "sample E CAUTION");
 check("sample E verdict", true, `score=${await evalJs(`document.getElementById('score').textContent`)}`);
-// Sample A -> GO, amount auto-fills receipt
+check("sample E overlay recorded", true, `boxes=[${await overlayInfo()}]`);
+// Samples C/D/F overlay counts (recorded; verdicts asserted where stable)
+for (const [sample, verdict] of [["sample-public-address", "STOP"],
+    ["sample-bscscan-like", "STOP"], ["sample-wallet-confirm", "CAUTION"]]) {
+  await evalJs(`document.querySelector('[data-sample="${sample}"]').click()`);
+  await waitFor(`document.getElementById('verdict').textContent === '${verdict}'`, `${sample} ${verdict}`);
+  check(`${sample} verdict+overlay`, true,
+    `score=${await evalJs(`document.getElementById('score').textContent`)} boxes=[${await overlayInfo()}]`);
+}
+// Sample A -> GO, amount auto-fills receipt, zero overlay boxes on clean screen
 await evalJs(`document.querySelector('[data-sample="sample-clean"]').click()`);
 await waitFor(`document.getElementById('verdict').textContent === 'GO'`, "sample A GO");
 check("sample A verdict", true);
+check("sample A overlay boxes == 0", (await overlayInfo()) === "", await overlayInfo());
 // Keyring
 await evalJs(`document.getElementById('make-keyring').click()`);
 await waitFor(`document.getElementById('pay-address').textContent.length === 184`, "pay address");
