@@ -18,9 +18,23 @@ function getWorker(onProgress) {
   return workerPromise;
 }
 
-/** ocrImage(source, onProgress) -> {text, confidence} */
+/** ocrImage(source, onProgress) -> {text, confidence, words}
+ *  words: [{text, confidence, bbox:{x0,y0,x1,y1}}] in image pixels, used to
+ *  draw finding overlay boxes over the exact leaked pixels. */
 export async function ocrImage(source, onProgress) {
   const worker = await getWorker(onProgress);
-  const { data } = await worker.recognize(source);
-  return { text: data.text, confidence: data.confidence };
+  // tesseract.js v6 returns only `text` by default; word bounding boxes live
+  // in the `blocks` output (blocks > paragraphs > lines > words).
+  const { data } = await worker.recognize(source, {}, { text: true, blocks: true });
+  const words = [];
+  for (const block of data.blocks || []) {
+    for (const para of block.paragraphs || []) {
+      for (const line of para.lines || []) {
+        for (const w of line.words || []) {
+          words.push({ text: w.text, confidence: w.confidence, bbox: w.bbox });
+        }
+      }
+    }
+  }
+  return { text: data.text, confidence: data.confidence, words };
 }

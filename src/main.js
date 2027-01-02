@@ -4,6 +4,7 @@ import { createReceipt, verifyReceipt, auditHashOf } from "./receipt.js";
 import { createKeyringAndAddress, validatePayAddress } from "./sdk.js";
 import { buildSandboxPayload } from "./payload.js";
 import { ocrImage } from "./ocr.js";
+import { overlayBoxes } from "./overlay.js";
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -51,7 +52,34 @@ async function showAudit(audit, extracted, sourceLabel) {
   }
 }
 
-async function auditText(text, sourceLabel) {
+// Finding overlay: colored boxes over the exact leaked pixels. Positions are
+// percentages of the image's natural size, so they track display scaling.
+// Additive only — a value OCR didn't read exactly simply gets no box.
+function clearOverlay() { $("overlay").innerHTML = ""; }
+function renderOverlay(boxes) {
+  const img = $("preview");
+  const W = img.naturalWidth, H = img.naturalHeight;
+  if (!W || !H || !boxes.length) { clearOverlay(); return 0; }
+  const pad = 4;
+  $("overlay").innerHTML = boxes.map((b) => {
+    const left = Math.max(0, ((b.bbox.x0 - pad) / W) * 100);
+    const top = Math.max(0, ((b.bbox.y0 - pad) / H) * 100);
+    const width = Math.min(100 - left, ((b.bbox.x1 - b.bbox.x0 + pad * 2) / W) * 100);
+    const height = Math.min(100 - top, ((b.bbox.y1 - b.bbox.y0 + pad * 2) / H) * 100);
+    return `<span class="box ${esc(b.severity)}" data-label="${esc(b.label)}"
+      style="left:${left}%;top:${top}%;width:${width}%;height:${height}%">
+      <span class="tag">${esc(b.label)}</span></span>`;
+  }).join("");
+  return boxes.length;
+}
+function showPreview(src) {
+  const img = $("preview");
+  clearOverlay();
+  img.src = src;
+  $("preview-wrap").hidden = false;
+}
+
+async function auditText(text, sourceLabel, ocrWords = null) {
   const x = extractFields(text);
   let payAddressValid = null;
   let recipientPayAddress = null;
@@ -70,6 +98,16 @@ async function auditText(text, sourceLabel) {
     ownPayAddress: state.ownPayAddress,
   });
   await showAudit(audit, x, sourceLabel);
+  if (ocrWords) {
+    const boxes = overlayBoxes(x, audit, text, ocrWords);
+    const drawn = renderOverlay(boxes);
+    if (drawn) {
+      $("ocr-status").textContent +=
+        ` ${drawn} leaked value${drawn === 1 ? "" : "s"} boxed on the screenshot.`;
+    }
+  } else {
+    clearOverlay();
+  }
   return audit;
 }
 
@@ -77,13 +115,18 @@ async function auditImage(source, label) {
   $("ocr-status").textContent = "Reading screenshot locally (OCR)… first run loads the bundled OCR engine.";
   const t0 = performance.now();
   try {
-    const { text, confidence } = await ocrImage(source, (p) => {
+    const { text, confidence, words } = await ocrImage(source, (p) => {
       $("ocr-status").textContent = `Reading screenshot locally… ${Math.round(p * 100)}%`;
     });
     const ms = Math.round(performance.now() - t0);
     $("ocr-status").textContent =
       `OCR done in ${ms} ms, mean confidence ${Math.round(confidence)}%. Image never left this tab.`;
-    await auditText(text, label);
+    // Overlay percentages need the image's natural size; wait for load.
+    const img = $("preview");
+    if (!img.complete || !img.naturalWidth) {
+      await new Promise((r) => { img.onload = r; img.onerror = r; });
+    }
+    await auditText(text, label, words);
   } catch (err) {
     $("ocr-status").textContent =
       `OCR failed in this browser (${err.message}). Use the paste-text fallback below — labeled, not faked.`;
@@ -94,9 +137,7 @@ async function auditImage(source, label) {
 for (const btn of document.querySelectorAll("[data-sample]")) {
   btn.addEventListener("click", async () => {
     const name = btn.dataset.sample;
-    const img = $("preview");
-    img.src = `${import.meta.env.BASE_URL}samples/${name}.png`;
-    img.hidden = false;
+    showPreview(`${import.meta.env.BASE_URL}samples/${name}.png`);
     $("drop-hint").textContent = `Fictional sample: ${name}.png`;
     await auditImage(`${import.meta.env.BASE_URL}samples/${name}.png`, `sample ${name}`);
   });
@@ -117,8 +158,7 @@ $("file").addEventListener("change", async (e) => {
 });
 async function handleFile(file) {
   const url = URL.createObjectURL(file);
-  const img = $("preview");
-  img.src = url; img.hidden = false;
+  showPreview(url);
   $("drop-hint").textContent = file.name;
   await auditImage(file, "your screenshot");
 }
