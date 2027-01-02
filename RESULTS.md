@@ -1,14 +1,19 @@
-# Measured results — LeakCheck (1 January 2027, local machine, Node 24)
+# Measured results — LeakCheck (1–2 January 2027, local machine, Node 24)
+
+Current headline numbers (Round 2 + Round 3 below): **32/32 unit tests,
+OCR extraction 27/30 fields, 6/6 verdicts** on 3 clean + 3 messy fictional
+samples, misses published. The first sections are the Round 1 chronology
+(22 tests, 3 samples) and are superseded by the Round 2/3 sections.
 
 All numbers below were actually run; commands are in the README.
 
-## Unit tests — 22/22 pass
+## Round 1 unit tests — 22/22 pass (superseded: 32/32, see Round 3)
 
 `npm test` (node:test): audit clean/leaky/public-recipient/invalid-checksum/
 reuse/self-pay/ambiguity-STOP/metadata/amount-ladder, extraction incl.
 twin-address ambiguity, receipt round-trip + 3 tamper cases + ranges.
 
-## Screenshot extraction vs ground truth — 15/15 fields, 3/3 verdicts
+## Round 1 extraction vs ground truth — 15/15 fields, 3/3 verdicts (superseded: 27/30, 6/6, see Round 2)
 
 `node scripts/score-samples.mjs` — OCR (bundled tesseract.js, local assets)
 + extraction + audit on the 3 fictional samples:
@@ -57,8 +62,10 @@ Zero page errors. Full-page screenshot saved in the project library
 
 - Shielded settlement (mint/transfer/burn): needs Heliax backend/indexer
   credentials + real funds. Not attempted, not faked.
-- OCR quality on real, messy screenshots: unmeasured; paste-text fallback
-  is provided and labeled.
+- OCR quality on real, messy screenshots: measured on 3 deliberately messy
+  fictional screens in Round 2 (27/30 fields overall, misses published);
+  real-world screenshots can still extract worse. Paste-text fallback is
+  provided and labeled.
 
 ## Round 2 (red-team fixes, same day) — sandbox payload + messy samples
 
@@ -113,3 +120,28 @@ CAUTION/25, Sample A GO, keyring SDK ready in 100 ms (184-char Pay
 Address, checksum valid), receipt verify passed, +0.01 tamper caught,
 sandbox payload built in-browser in 13 ms (1 consumed → 2 created,
 100 USDT recipient + 50 USDT change, not submitted). Zero page errors.
+
+## Round 3 (2 January 2027) — finding overlay boxes + README pack
+
+Leaked values are now boxed in color directly on the screenshot: OCR word
+bounding boxes (tesseract.js `blocks` output) are matched to leak findings
+by exact value only (`src/overlay.js`, pure + unit-tested). No fuzzy or
+guessed positions — a value OCR misread or split gets no box, and the
+findings list remains the source of truth. Audit/verdict/extraction logic
+unchanged. Measured in headless Chromium against the production build
+(`npm run build && node scripts/e2e.mjs`, zero page errors):
+
+| Sample | Verdict | Overlay boxes drawn |
+| --- | --- | --- |
+| A sample-clean | GO | 0 (clean screen, correctly none) |
+| B sample-leaky-note | STOP/59 | 3 — email (critical), invoice ref (high), amount (high) |
+| C sample-public-address | STOP/32 | 2 — public 0x (critical), amount (low) |
+| D sample-bscscan-like | STOP/32 | 0 — browser OCR did not read a leaked value exactly enough to box; findings list still reports the leak |
+| E sample-chat-share | CAUTION/25 | 0 — amount/note bubbles dropped by OCR (published miss), nothing exact to box |
+| F sample-wallet-confirm | CAUTION/34 | 2 — invoice ref (high), amount (high) |
+
+Unit tests now **32/32** (26 previous + 6 overlay-matching: exact match,
+no-fuzzy-box, clean-screen-none, phone split across words, comma amount,
+0x case-insensitive hex). README gained the live demo URL, a hero
+screenshot (`docs/demo.png`), LICENSE (MIT) and NOTICE (tesseract.js +
+AnomaPay SDK, Apache-2.0).

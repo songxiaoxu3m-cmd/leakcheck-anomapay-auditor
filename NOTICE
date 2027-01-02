@@ -1,0 +1,14 @@
+LeakCheck — AnomaPay Privacy Auditor
+Copyright (c) 2027 NodeFox. Licensed under the MIT License (see LICENSE).
+
+Third-party components bundled or used by this project:
+
+- tesseract.js (OCR engine, worker, core WASM, and English traineddata
+  served from public/ocr/) — Apache License 2.0.
+  https://github.com/naptha/tesseract.js
+- @anomaorg/anoma-app-sdk 2.0.1 (AnomaPay SDK + ARM WASM) — Apache License 2.0.
+  https://www.npmjs.com/package/@anomaorg/anoma-app-sdk
+- Vite (build tool, dev dependency) — MIT License.
+  https://vite.dev
+
+Full license texts are available from each project's repository/package.

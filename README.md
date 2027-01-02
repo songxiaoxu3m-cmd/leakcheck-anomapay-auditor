@@ -4,6 +4,11 @@
 $5,000 / $3,000 / $2,000). LLM-assisted entry, disclosed as such — the track
 explicitly welcomes LLM-assisted projects.
 
+**Live demo: https://leakcheck-anomapay.netlify.app/** — no account, no
+wallet extension, no funds. Click *Sample B* for the 10-second version.
+
+![LeakCheck auditing a leaky payment screenshot: leaked amount, invoice reference, and email boxed in color on the screenshot, STOP verdict](docs/demo.png)
+
 > Track brief: *"Build a real privacy use case on BNB Chain where AnomaPay is
 > the simplest integration path. Projects must use AnomaPay APIs in a
 > meaningful way. A single generic swap widget or wallet button is not enough."*
@@ -21,7 +26,9 @@ LeakCheck is the audit layer for AnomaPay payments on BNB Chain:
    built-in fictional sample). OCR runs locally in the browser
    (bundled tesseract.js — no CDN, image never leaves the tab), fields are
    extracted deterministically, and every leak is marked per field with a
-   minimum-disclosure fix. The planner returns **STOP / CAUTION / GO** and
+   minimum-disclosure fix — leaked values OCR reads exactly are boxed in
+   color on the screenshot itself (severity-colored, exact-match only, no
+   guessed positions; the findings list stays the source of truth). The planner returns **STOP / CAUTION / GO** and
    stops on ambiguous screens (conflicting amounts/addresses) instead of
    guessing — the same fail-safe pattern as our VisionPsy screenshot auditor.
 2. **Real AnomaPay identity.** Keyring creation, Pay Address encoding,
@@ -74,7 +81,7 @@ extension, no funds, no server. Production build: `npm run build`
 Tests and measured results:
 
 ```bash
-npm test                        # 26 unit tests: audit, extraction, receipt, sandbox payload
+npm test                        # 32 unit tests: audit, extraction, receipt, sandbox payload, overlay matching
 node scripts/score-samples.mjs  # OCR extraction vs ground truth, 6 samples (3 clean + 3 messy)
 node scripts/sdk-probe.mjs      # proves SDK WASM crypto runs (keyring/address)
 node scripts/payload-probe.mjs  # proves SDK transfer layer builds a payload locally
@@ -92,7 +99,8 @@ See [RESULTS.md](RESULTS.md) for the measured numbers, recorded as-is.
 | `src/receipt.js` | Selective-disclosure receipt (WebCrypto), bound to Pay Address + audit hash |
 | `src/sdk.js` | Official AnomaPay SDK: `initSdk`, `createUserKeyring`, `getPayAddressFromKeyring`, `isValidPayAddress`, `decodePayAddress` |
 | `src/payload.js` | Sandbox shielded-transfer payload via SDK `TransferBuilder` / `ParametersDraftResolver` / `PayloadBuilder` (built locally, never submitted) |
-| `src/ocr.js` | Bundled tesseract.js worker/core/traineddata from `/ocr/` |
+| `src/ocr.js` | Bundled tesseract.js worker/core/traineddata from `/ocr/`; returns OCR word bounding boxes |
+| `src/overlay.js` | Pure exact-match mapping of leak findings onto OCR word boxes (no fuzzy/guessed boxes) |
 | `scripts/make_samples.py` | Renders the 6 fictional sample screenshots (3 clean + 3 messy) + ground truth |
 
 Coded against the published SDK 2.0.1 package, not the docs: 2.0.1 exports
@@ -110,7 +118,7 @@ Pay Addresses are 184 chars / 135 bytes with CRC32.
   and gives accountants proof without the recipient or exact amount.
 - **Ease of use:** one click on a built-in sample shows the full verdict;
   no account, wallet extension, or funds needed to evaluate.
-- **Quality:** deterministic modules with 26 unit tests, OCR measured
+- **Quality:** deterministic modules with 32 unit tests, OCR measured
   against ground truth on 6 samples incl. messy third-party-style screens
   (27/30 fields, 6/6 verdicts, misses published), tamper-tested receipts,
   headless-browser E2E with zero page errors — see RESULTS.md.
@@ -143,3 +151,8 @@ Pay Addresses are 184 chars / 135 bytes with CRC32.
   (tested 6/6 locally in its own hackathon). All code in this repo is new;
   no ProofBoard/VisionPsy code is copied.
 - Sample screenshots are fictional; no real wallet, person, or funds.
+
+## License
+
+MIT (see [LICENSE](LICENSE)). Third-party attribution — tesseract.js and
+`@anomaorg/anoma-app-sdk` are Apache-2.0 — is in [NOTICE](NOTICE).

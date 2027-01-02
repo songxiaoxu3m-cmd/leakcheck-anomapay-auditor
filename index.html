@@ -24,7 +24,10 @@
     <h2>1 · Audit a payment screenshot</h2>
     <p>Try a built-in fictional sample (one click, no setup), drop your own
     screenshot, or paste the screen text. OCR runs locally with bundled
-    tesseract.js; the image never leaves this tab.</p>
+    tesseract.js; the image never leaves this tab. Leaked values that OCR
+    reads exactly are boxed in color on the screenshot itself (red =
+    critical, orange = high, amber = medium); the findings list below stays
+    the source of truth when a value can't be located exactly.</p>
     <div class="samples">
       <button data-sample="sample-clean">Sample A · clean shielded payment</button>
       <button data-sample="sample-leaky-note">Sample B · leaky note (email + invoice)</button>
@@ -37,7 +40,10 @@
     (small fonts, clutter, noise) with published ground truth — extraction
     results, including misses, are reported as-is in RESULTS.md.</p>
     <div id="drop" tabindex="0">
-      <img id="preview" alt="" hidden />
+      <span id="preview-wrap" hidden>
+        <img id="preview" alt="" />
+        <span id="overlay"></span>
+      </span>
       <p id="drop-hint">Drop a payment screenshot here, or click to choose a file</p>
       <input id="file" type="file" accept="image/*" hidden />
     </div>
